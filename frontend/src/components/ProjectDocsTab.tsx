@@ -246,7 +246,8 @@ export const ProjectDocsTab: React.FC<ProjectDocsTabProps> = ({
         formData.append("file", "");
       }
 
-      if (!editingDoc && activeUserId) {
+      const authCollectionName = pb.authStore.record?.collectionName;
+      if (!editingDoc && activeUserId && (!authCollectionName || authCollectionName === "users")) {
         formData.append("creator", activeUserId);
       }
 
@@ -263,7 +264,12 @@ export const ProjectDocsTab: React.FC<ProjectDocsTabProps> = ({
       await loadDocs(savedRecord.id);
     } catch (err: any) {
       if (err?.errorFields) return;
-      message.error(`保存失败: ${err?.message || "请检查输入或登录状态"}`);
+      const fieldErrors = err?.response?.data
+        ? Object.entries(err.response.data)
+            .map(([field, detail]: [string, any]) => `${field}: ${detail?.message || detail}`)
+            .join(", ")
+        : "";
+      message.error(`保存失败: ${fieldErrors || err?.message || "请检查输入或登录状态"}`);
     } finally {
       setSaving(false);
     }
